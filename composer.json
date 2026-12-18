@@ -26,6 +26,9 @@
         "phpstan/phpstan": "^2.3.5",
         "phpunit/phpunit": "^12.0"
     },
+    "suggest": {
+        "ext-pdo_sqlite": "Optional read-only SQLite snapshot backend (SqliteBelgium)"
+    },
     "autoload": {
         "psr-4": {
             "LeKoala\\BelgianGeography\\": "src/"

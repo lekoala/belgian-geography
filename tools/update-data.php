@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use LeKoala\BelgianGeography\ReferenceData;
+use LeKoala\BelgianGeography\SupplementaryPlaces;
 use LeKoala\BelgianGeography\Tools\Exporter;
 use LeKoala\BelgianGeography\Tools\Generator;
 use LeKoala\BelgianGeography\Tools\SnapshotWriter;
+use LeKoala\BelgianGeography\Tools\SqliteSnapshotBuilder;
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 if (!class_exists(ZipArchive::class)) {
@@ -18,7 +21,7 @@ $sources = [
     'BE-WAL' => 'https://opendata.bosa.be/download/best/openaddress-bewal.zip',
 ];
 
-$options = getopt('', ['output::', 'output-postal::', 'output-centers::', 'source-dir::']);
+$options = getopt('', ['output::', 'output-postal::', 'output-centers::', 'output-sqlite::', 'source-dir::']);
 $output = $options['output'] ?? dirname(__DIR__) . '/resources/municipalities.php';
 $postalOutput = $options['output-postal'] ?? null;
 if ($postalOutput === null) {
@@ -28,6 +31,7 @@ $centersOutput = $options['output-centers'] ?? null;
 if ($centersOutput === null) {
     $centersOutput = dirname($output) . '/centers.php';
 }
+$sqliteOutput = $options['output-sqlite'] ?? dirname($output) . '/belgian-geography.sqlite';
 $sourceDir = $options['source-dir'] ?? null;
 // Only downloads need a scratch directory; with --source-dir the archives are
 // read in place.
@@ -113,10 +117,25 @@ try {
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
     $data['meta']['snapshot_id'] = $snapshotId;
     $centers['meta']['snapshot_id'] = $snapshotId;
+    $fullSnapshot = [
+        'schema_version' => $data['schema_version'],
+        'meta' => $data['meta'],
+        'municipalities' => $data['municipalities'],
+        'postal_places' => SupplementaryPlaces::merge(
+            $data['postal_places'],
+            ReferenceData::places($output, true),
+        ),
+        'centers' => $centers['municipalities'],
+        'aliases' => ReferenceData::aliases($output, true),
+        'former' => ReferenceData::former($output, true),
+        'provinces' => ReferenceData::provinces($output, true),
+        'regions' => ReferenceData::regions($output, true),
+    ];
     SnapshotWriter::write([
         $output => Exporter::exportMunicipalities($data),
         $postalOutput => Exporter::exportPostalPlaces($data),
         $centersOutput => Exporter::exportCenters($centers),
+        $sqliteOutput => SqliteSnapshotBuilder::build($fullSnapshot),
     ]);
 
     fwrite(STDOUT, sprintf("Generated at %s (files stay deterministic).\n", gmdate(DATE_ATOM)));
@@ -135,6 +154,7 @@ try {
         $centersOutput,
         count($centers['municipalities']),
     ));
+    fwrite(STDOUT, sprintf("Wrote %s (optional SQLite backend).\n", $sqliteOutput));
     foreach ($generator->outliers() as $nisCode => $count) {
         fwrite(STDOUT, sprintf(
             "  %s: %d address point(s) ignored, farther than %d km from the municipality's median point.\n",

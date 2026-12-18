@@ -25,6 +25,7 @@
 /resources/municipalities.php linguist-generated=true
 /resources/postal_places.php linguist-generated=true
 /resources/centers.php linguist-generated=true
+/resources/belgian-geography.sqlite linguist-generated=true
 
 # Keep the Composer dist focused on runtime: src/ + generated resources + docs.
 # (Aligned with baresheet export-ignore conventions, extended with /tools for the updater.)

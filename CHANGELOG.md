@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 While the version is 0.x, a minor release may contain breaking changes; they are
 listed under **Changed** or **Removed**.
 
+## [Unreleased]
+
+### Added
+
+- Optional read-only SQLite backend: `SqliteBelgium::load()` exposes the same
+  lookup API as `Belgium` from `resources/belgian-geography.sqlite`, without
+  loading the PHP snapshot into memory. It requires `ext-pdo_sqlite` only when
+  used; the PHP backend remains the default.
+- `tools/update-data.php` generates the SQLite snapshot together with the PHP
+  segments (new `--output-sqlite` option, defaulting to
+  `belgian-geography.sqlite` next to `municipalities.php`).
+
 ## [0.3.1] - 2026-12-18
 
 ### Changed
