@@ -15,10 +15,11 @@ smaller questions applications repeatedly need to solve locally:
 
 ## Design
 
-The default runtime package has no framework, database or HTTP dependency. It ships a
+The default runtime has no framework, database or HTTP dependency. It ships a
 compact PHP snapshot generated from the weekly **FPS BOSA BeST Address** exports.
-An optional read-only SQLite snapshot is also shipped for consumers that prefer
-querying without loading the PHP corpus; it only requires `ext-pdo_sqlite` when used.
+An optional read-only SQLite snapshot is available for processes that prefer
+selective queries without loading the PHP corpus; it requires `ext-pdo_sqlite`
+only when used. Both backends implement the same `BelgiumLookup` contract.
 
 Municipality identity is the **NIS code**, never a localized name or a postal code.
 French/Dutch/German BeST names are indexed as equivalent lookup names.
@@ -65,7 +66,13 @@ its empty locales and never overrides a BeST name, so a BeST fix makes it inert.
 composer require lekoala/belgian-geography
 ```
 
+Requires PHP 8.3+. The optional SQLite backend requires `ext-pdo_sqlite` when used.
+
 ## Usage
+
+The examples below use the default PHP backend, `Belgium::load()`.
+`SqliteBelgium::load()` provides the optional SQLite backend; both implement
+`BelgiumLookup`.
 
 ```php
 use LeKoala\BelgianGeography\Belgium;
@@ -124,8 +131,9 @@ echo json_encode($be->municipality('92094'));
 
 ### Optional SQLite backend
 
-When a process only needs a few selective lookups, `SqliteBelgium` exposes the
-same lookup API as `Belgium` on top of the packaged read-only SQLite snapshot,
+`Belgium::load()` is the default: it keeps the PHP snapshot in memory for
+repeated queries. When a process only needs a few selective lookups,
+`SqliteBelgium::load()` queries the packaged read-only SQLite snapshot instead,
 without loading the PHP corpus into memory:
 
 ```php
@@ -136,11 +144,18 @@ echo $be->municipalityByName('Luik')?->nisCode; // 62063
 echo $be->postalPlacesByName('Jambes')[0]->postalCode; // 5100
 ```
 
-`Belgium::load()` remains the recommended default: it keeps the PHP snapshot in
-memory for repeated queries. `SqliteBelgium::load()` opens the SQLite file
-read-only through PDO and requires `ext-pdo_sqlite` only when the SQLite backend
-is used. Both backends return the same model objects (`Municipality`,
-`PostalCode`, `Province`, etc.).
+Both backends implement `BelgiumLookup` and return the same model objects
+(`Municipality`, `PostalCode`, `Province`, etc.). Type-hint the contract in
+application services and choose the backend at wiring time:
+
+```php
+use LeKoala\BelgianGeography\BelgiumLookup;
+
+final class GeographyService
+{
+    public function __construct(private BelgiumLookup $geography) {}
+}
+```
 
 ### Centering a map
 
@@ -287,7 +302,8 @@ The generated snapshot is split into two internal, versioned files
 `resources/postal_places.php` holds the postal places. Both use compact tuples —
 a municipality is `[region, names]`, a locality is
 `[municipality NIS code, names]` — and the layout is **not** a public contract.
-Always read the snapshot through the `Belgium` API, whose objects and JSON are stable.
+Always read generated snapshots through `Belgium`, `SqliteBelgium` or the
+`BelgiumLookup` contract; their objects and JSON are stable.
 
 `Belgium::load()` is lazy: municipality lookups read only
 `resources/municipalities.php`, while `resources/postal_places.php` is read on
@@ -368,7 +384,7 @@ composer data:update
 ```
 
 `tools/` is excluded from the Composer dist, so this is a maintainer command for
-source checkouts only - consumers use the snapshot shipped in the package. The
+source checkouts only — consumers use the snapshot shipped in the package. The
 updater downloads (and generates the SQLite file at `--output-sqlite`,
 defaulting to `belgian-geography.sqlite` next to `municipalities.php`):
 
@@ -376,8 +392,14 @@ defaulting to `belgian-geography.sqlite` next to `municipalities.php`):
 - `openaddress-bebru.zip`
 - `openaddress-bewal.zip`
 
-It scans only current address rows from `openaddress-be*.csv` to derive the compact municipality relation written to `resources/municipalities.php` and the postal-place relation written to `resources/postal_places.php`, and separately aggregates the `EPSG:4326` address points into the approximate municipality centers written to `resources/centers.php` (out-of-range points are ignored). The optional SQLite file mirrors the same snapshot and companions. It discards street and house-number data. Large BeST source
-files never become part of the Composer package.
+It scans only current address rows from `openaddress-be*.csv` to derive the
+compact municipality relation written to `resources/municipalities.php` and the
+postal-place relation written to `resources/postal_places.php`, and separately
+aggregates the `EPSG:4326` address points into the approximate municipality
+centers written to `resources/centers.php` (out-of-range points are ignored).
+The optional SQLite file mirrors the same snapshot and companions. It discards
+street and house-number data. Large BeST source files never become part of the
+Composer package.
 
 `ext-zip` is needed only for this maintainer command, not at runtime.
 
@@ -400,8 +422,9 @@ For locality labels, the generator consumes the current flat BOSA/OpenAddresses 
 
 The source exports are published by FPS BOSA from the authentic regional address
 registers and are refreshed weekly. Generated data records its source URLs and
-SHA-256 hashes; the files are deterministic — identical archives produce
-byte-identical output, so no generation timestamp is stored.
+SHA-256 hashes; the PHP segments and centers are deterministic — identical
+archives produce byte-identical output, so no generation timestamp is stored.
+The SQLite snapshot is deterministic for a given SQLite library version.
 
 See [DATA-LICENSE.md](DATA-LICENSE.md) for attribution and data licensing.
 

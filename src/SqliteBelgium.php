@@ -12,11 +12,11 @@ use PDOStatement;
 use RuntimeException;
 
 /**
- * Optional read-only SQLite backend exposing the same lookup surface as
- * Belgium. It queries the packaged SQLite snapshot directly, so no PHP corpus
- * is loaded into memory and no extension beyond pdo_sqlite is required.
+ * Optional read-only SQLite backend implementing BelgiumLookup. It queries the
+ * packaged SQLite snapshot directly, so no PHP corpus is loaded into memory and
+ * no extension beyond pdo_sqlite is required.
  */
-final class SqliteBelgium
+final class SqliteBelgium implements BelgiumLookup
 {
     public const int SQLITE_SCHEMA_VERSION = 1;
 
@@ -346,13 +346,18 @@ final class SqliteBelgium
         if (!defined($attributeName) || !defined($readonlyName)) {
             return [];
         }
-        $attribute = constant($attributeName);
-        $readonly = constant($readonlyName);
+        $attribute = self::constantValue($attributeName);
+        $readonly = self::constantValue($readonlyName);
         if (!is_int($attribute) || !is_int($readonly)) {
             return [];
         }
 
         return [$attribute => $readonly];
+    }
+
+    private static function constantValue(string $name): mixed
+    {
+        return constant($name);
     }
 
     /** @return array<string, mixed>|null */

@@ -6,7 +6,11 @@ namespace LeKoala\BelgianGeography;
 
 use InvalidArgumentException;
 
-final class Belgium
+/**
+ * Default PHP-backed BelgiumLookup implementation. The packaged snapshot is
+ * loaded lazily by segment; see load().
+ */
+final class Belgium implements BelgiumLookup
 {
     /** @var array<string, Municipality> */
     private array $municipalities = [];
