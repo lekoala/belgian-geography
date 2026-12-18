@@ -39,7 +39,7 @@ declare(strict_types=1);
  * Brussel (NIS 21004, City of Brussels) — not one of the 18 other Brussels
  * municipalities.
  *
- * Last reviewed against BeST snapshot: 2026-11-05.
+ * Last reviewed against BeST snapshot: 2026-12-18.
  *
  * @return array<string, string> normalized search alias => NIS code
  */

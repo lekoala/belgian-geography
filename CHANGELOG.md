@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 While the version is 0.x, a minor release may contain breaking changes; they are
 listed under **Changed** or **Removed**.
 
+## [Unreleased]
+
+### Data
+
+- BeST snapshot and municipality centers refreshed (2026-12-18).
+- BeST typo fixes: 1360 `Malèves-Sainte-Marie-Wastinnes` is now
+  `Malèves-Sainte-Marie-Wastines`; 4540 `Ombret` is now `Ombret-Rawsa`.
+- New BeST localities: 4960 `Xhurdebise`; 6671 `Cierreux` and `Honvelez`.
+- Municipality centers moved by a few meters (median 1.3 m, largest shift 69 m
+  for Thuin, 56078). One stray address point was ignored for 25014.
+
 ## [0.3.0] - 2026-11-05
 
 ### Data
