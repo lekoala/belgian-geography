@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 While the version is 0.x, a minor release may contain breaking changes; they are
 listed under **Changed** or **Removed**.
 
+## [0.5.0] - 2026-12-18
+
+### Added
+
+- `BelgiumLookup`: common interface implemented by both `Belgium` and
+  `SqliteBelgium`, so consumers can type-hint one contract and choose the
+  backend at wiring time.
+
 ## [0.4.1] - 2026-12-18
 
 ### Fixed
