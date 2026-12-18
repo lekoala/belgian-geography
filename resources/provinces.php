@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * The ten Belgian provinces (ISO 3166-2:BE) with their NIS prefix ranges,
- * region and trilingual names. Unlike resources/data.php this file is
+ * region and trilingual names. Unlike resources/municipalities.php this file is
  * hand-maintained, but the content is stable by design: ISO codes, NIS ranges
  * (unchanged since the 1977 mergers, including the 2025 Tongeren-Borgloon
  * merger in the 73 range) and official province names.

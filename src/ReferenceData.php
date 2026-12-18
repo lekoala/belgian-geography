@@ -25,11 +25,12 @@ final class ReferenceData
      *
      * Computed data belongs to the snapshot it was derived from, so unlike the
      * hand-maintained companions this never falls back to the packaged file: a
-     * snapshot without a sibling centers.php simply has no coordinates.
+     * snapshot without a sibling centers.php simply has no coordinates. When the
+     * snapshot carries a snapshot_id, the centers must carry the same id.
      *
      * @return array<string, array{0:float,1:float,2:int}>
      */
-    public static function centers(string $dataFile): array
+    public static function centers(string $dataFile, ?string $expectedSnapshotId = null): array
     {
         $centersFile = dirname($dataFile) . '/centers.php';
         if (!is_file($centersFile)) {
@@ -40,6 +41,21 @@ final class ReferenceData
         $raw = require $centersFile;
         if (!is_array($raw) || ($raw['schema_version'] ?? null) !== self::CENTERS_SCHEMA_VERSION) {
             throw new DataNotGenerated($invalid);
+        }
+
+        $meta = $raw['meta'] ?? [];
+        if (!is_array($meta)) {
+            throw new DataNotGenerated($invalid);
+        }
+        $snapshotId = $meta['snapshot_id'] ?? null;
+        if ($snapshotId !== null && (!is_string($snapshotId) || $snapshotId === '')) {
+            throw new DataNotGenerated($invalid);
+        }
+        if ($snapshotId !== $expectedSnapshotId) {
+            throw new DataNotGenerated(sprintf(
+                'Belgian geography centers at %s belong to a different snapshot.',
+                $centersFile,
+            ));
         }
 
         $municipalities = $raw['municipalities'] ?? null;

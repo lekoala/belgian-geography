@@ -1,10 +1,11 @@
 # Data attribution
 
-The generated `resources/data.php` and `resources/centers.php` files are derived
-from **FPS BOSA BeST Address** open data, published from the authentic regional
-address registers for Brussels, Flanders and Wallonia. The approximate
-municipality centers in `centers.php` are aggregated from the source address
-coordinates and remain subject to the same license.
+The generated `resources/municipalities.php`, `resources/postal_places.php` and
+`resources/centers.php` files are derived from **FPS BOSA BeST Address** open
+data, published from the authentic regional address registers for Brussels,
+Flanders and Wallonia. The approximate municipality centers in `centers.php`
+are aggregated from the source address coordinates and remain subject to the
+same license.
 
 Source: <https://opendata.bosa.be/>
 

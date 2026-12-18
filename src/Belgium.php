@@ -37,6 +37,13 @@ final class Belgium
     /** @var array<string, mixed> */
     private array $metadata;
 
+    /** @var array{file:string,usePackagedReferences:bool}|null */
+    private ?array $lazySource = null;
+
+    private bool $municipalitiesLoaded = true;
+
+    private bool $postalPlacesLoaded = true;
+
     /**
      * @param array{
      *   meta?: array<string, mixed>,
@@ -62,33 +69,61 @@ final class Belgium
         $this->finalizeIndexes();
     }
 
+    /**
+     * Loads the packaged segmented snapshot lazily: municipality lookups read
+     * resources/municipalities.php, while resources/postal_places.php is only
+     * read on the first postal lookup. A path to a legacy combined snapshot
+     * file (for instance data.php) is still loaded eagerly; a path to a
+     * segmented municipalities.php loads its sibling postal_places.php lazily.
+     */
     public static function load(?string $file = null, bool $usePackagedReferences = true): self
     {
-        $file ??= dirname(__DIR__) . '/resources/data.php';
+        $file ??= dirname(__DIR__) . '/resources/municipalities.php';
+        if (basename($file) === 'municipalities.php') {
+            return self::loadLazy($file, $usePackagedReferences);
+        }
 
         return new self(DataLoader::load($file, $usePackagedReferences));
+    }
+
+    private static function loadLazy(string $file, bool $usePackagedReferences): self
+    {
+        $belgium = new self([]);
+        $belgium->lazySource = ['file' => $file, 'usePackagedReferences' => $usePackagedReferences];
+        $belgium->municipalitiesLoaded = false;
+        $belgium->postalPlacesLoaded = false;
+
+        return $belgium;
     }
 
     /** @return array<string, mixed> */
     public function metadata(): array
     {
+        $this->ensureMunicipalities();
+
         return $this->metadata;
     }
 
     public function municipality(string $nisCode): ?Municipality
     {
+        $this->ensureMunicipalities();
+
         return $this->municipalities[$nisCode] ?? null;
     }
 
     /** @return list<Municipality> */
     public function municipalities(): array
     {
+        $this->ensureMunicipalities();
+
         return array_values($this->municipalities);
     }
 
     /** @return list<Municipality> */
     public function municipalitiesForRegion(string $region): array
     {
+        $this->ensureMunicipalities();
+
         return array_values(array_filter(
             $this->municipalities,
             static fn(Municipality $municipality): bool => $municipality->region === $region,
@@ -101,6 +136,7 @@ final class Belgium
      */
     public function municipalityByName(string $name): ?Municipality
     {
+        $this->ensureMunicipalities();
         $matches = $this->municipalitiesByName($name);
 
         return count($matches) === 1 ? $matches[0] : null;
@@ -109,6 +145,7 @@ final class Belgium
     /** @return list<Municipality> */
     public function municipalitiesByName(string $name): array
     {
+        $this->ensureMunicipalities();
         $nisCodes = $this->municipalityNameIndex[Normalizer::key($name)] ?? [];
 
         return array_values(array_filter(array_map($this->municipality(...), $nisCodes)));
@@ -120,6 +157,7 @@ final class Belgium
         if (preg_match('/^\d{4}$/', $code) !== 1) {
             return null;
         }
+        $this->ensurePostalPlaces();
 
         return $this->postalCodes[$code] ?? null;
     }
@@ -127,6 +165,7 @@ final class Belgium
     /** @return list<PostalCode> */
     public function postalCodes(): array
     {
+        $this->ensurePostalPlaces();
         $codes = $this->postalCodes;
         ksort($codes, SORT_STRING);
 
@@ -136,6 +175,8 @@ final class Belgium
     /** @return list<PostalPlace> */
     public function postalPlacesByName(string $name): array
     {
+        $this->ensurePostalPlaces();
+
         return $this->placeNameIndex[Normalizer::key($name)] ?? [];
     }
 
@@ -151,6 +192,7 @@ final class Belgium
      */
     public function placeLabel(PostalPlace $place, string $locale, string ...$fallbacks): ?string
     {
+        $this->ensureMunicipalities();
         $resolved = null;
         foreach ([$locale, ...$fallbacks] as $candidate) {
             if ($place->names->get($candidate) !== null) {
@@ -178,6 +220,7 @@ final class Belgium
      */
     public function centerForPostalCode(string|int $code, string ...$preferredNames): ?Coordinates
     {
+        $this->ensurePostalPlaces();
         $postalCode = $this->postalCode($code);
 
         return $postalCode === null
@@ -193,6 +236,7 @@ final class Belgium
     /** @return list<Municipality> */
     public function municipalitiesForPostalCode(string|int $code, ?string $region = null): array
     {
+        $this->ensurePostalPlaces();
         $postalCode = $this->postalCode($code);
         if ($postalCode === null) {
             return [];
@@ -215,6 +259,8 @@ final class Belgium
     /** @return list<PostalCode> */
     public function postalCodesForMunicipality(string $nisCode): array
     {
+        $this->ensurePostalPlaces();
+
         return array_values(array_filter(array_map(
             $this->postalCode(...),
             $this->municipalityPostalIndex[$nisCode] ?? [],
@@ -223,17 +269,22 @@ final class Belgium
 
     public function province(string $isoCode): ?Province
     {
+        $this->ensureMunicipalities();
+
         return $this->provinces[strtoupper($isoCode)] ?? null;
     }
 
     /** @return list<Province> */
     public function provinces(): array
     {
+        $this->ensureMunicipalities();
+
         return array_values($this->provinces);
     }
 
     public function provinceForMunicipality(string $nisCode): ?Province
     {
+        $this->ensureMunicipalities();
         if (!array_key_exists($nisCode, $this->municipalities)) {
             return null;
         }
@@ -245,6 +296,7 @@ final class Belgium
     /** @return list<Municipality> */
     public function municipalitiesForProvince(string $isoCode): array
     {
+        $this->ensureMunicipalities();
         $province = $this->province($isoCode);
         if ($province === null) {
             return [];
@@ -261,22 +313,29 @@ final class Belgium
     /** @return list<PostalCode> */
     public function postalCodesForProvince(string $isoCode): array
     {
+        $this->ensurePostalPlaces();
+
         return $this->postalCodesForMunicipalities($this->municipalitiesForProvince($isoCode));
     }
 
     public function region(string $isoCode): ?Region
     {
+        $this->ensureMunicipalities();
+
         return $this->regions[strtoupper($isoCode)] ?? null;
     }
 
     /** @return list<Region> */
     public function regions(): array
     {
+        $this->ensureMunicipalities();
+
         return array_values($this->regions);
     }
 
     public function regionForMunicipality(string $nisCode): ?Region
     {
+        $this->ensureMunicipalities();
         $municipality = $this->municipalities[$nisCode] ?? null;
         if ($municipality === null) {
             return null;
@@ -288,7 +347,66 @@ final class Belgium
     /** @return list<PostalCode> */
     public function postalCodesForRegion(string $region): array
     {
+        $this->ensurePostalPlaces();
+
         return $this->postalCodesForMunicipalities($this->municipalitiesForRegion($region));
+    }
+
+    private function ensureMunicipalities(): void
+    {
+        if ($this->municipalitiesLoaded) {
+            return;
+        }
+        if ($this->lazySource === null) {
+            $this->municipalitiesLoaded = true;
+
+            return;
+        }
+
+        $data = DataLoader::loadMunicipalities($this->lazySource['file'], $this->lazySource['usePackagedReferences']);
+        $this->metadata = $data['meta'];
+        $this->municipalities = [];
+        $this->municipalityNameIndex = [];
+        $this->provinces = [];
+        $this->regions = [];
+        $this->provincePrefixIndex = [];
+        $this->municipalityCoordinates = null;
+        $this->indexMunicipalities($data['municipalities'], $data['centers'], $data['former']);
+        // Former names are indexed like search aliases, and before them.
+        $this->indexAliases(FormerMunicipalities::searchKeys($data['former']));
+        $this->indexAliases($data['aliases']);
+        $this->indexProvinces($data['provinces']);
+        $this->indexRegions($data['regions']);
+        $this->finalizeIndexes();
+        $this->municipalitiesLoaded = true;
+    }
+
+    private function ensurePostalPlaces(): void
+    {
+        if ($this->postalPlacesLoaded) {
+            return;
+        }
+        $this->ensureMunicipalities();
+        if ($this->lazySource === null) {
+            $this->postalPlacesLoaded = true;
+
+            return;
+        }
+
+        $postalFile = dirname($this->lazySource['file']) . '/postal_places.php';
+        $snapshotId = $this->metadata['snapshot_id'] ?? null;
+        $postalPlaces = DataLoader::loadPostalPlaces(
+            $postalFile,
+            $this->municipalities,
+            is_string($snapshotId) ? $snapshotId : null,
+            $this->lazySource['usePackagedReferences'],
+        );
+        $this->postalCodes = [];
+        $this->placeNameIndex = [];
+        $this->municipalityPostalIndex = [];
+        $this->indexPostalPlaces($postalPlaces);
+        $this->finalizeIndexes();
+        $this->postalPlacesLoaded = true;
     }
 
     /**

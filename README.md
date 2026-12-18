@@ -260,10 +260,21 @@ The snapshot stores a region once per municipality. A locality carries no region
 of its own: `PostalPlace::$region` is derived from the referenced municipality at
 load time, and a locality that references an unknown municipality is rejected.
 
-`resources/data.php` is an internal, versioned storage format (`schema_version`).
-Its records are compact tuples — a municipality is `[region, names]`, a locality is
+The generated snapshot is split into two internal, versioned files
+(`schema_version`): `resources/municipalities.php` holds the municipalities and
+`resources/postal_places.php` holds the postal places. Both use compact tuples —
+a municipality is `[region, names]`, a locality is
 `[municipality NIS code, names]` — and the layout is **not** a public contract.
 Always read the snapshot through the `Belgium` API, whose objects and JSON are stable.
+
+`Belgium::load()` is lazy: municipality lookups read only
+`resources/municipalities.php`, while `resources/postal_places.php` is read on
+the first postal lookup. The legacy combined format, with both sections in a
+single `data.php`, remains supported for custom snapshots.
+
+Generated segments share a deterministic `meta.snapshot_id`. When it is present,
+the loader rejects a `postal_places.php` or `centers.php` from another snapshot,
+so a reader cannot silently mix generations while the files are being replaced.
 
 Regions are represented by `BE-VLG`, `BE-BRU` and `BE-WAL`. There are exactly
 **ten provinces** (`BE-VAN`, `BE-VWV`, …) derived from NIS prefix ranges; the
@@ -285,9 +296,10 @@ only ships an approximate municipality center (see Centering a map).
 
 ### Coordinates companion
 
-`resources/data.php` stays the raw derived BeST snapshot and carries no computed
-coordinate. Approximate municipality centers live in a separate generated
-companion, `resources/centers.php`, with its own `schema_version`:
+`resources/municipalities.php` stays the raw derived BeST municipality snapshot
+and carries no computed coordinate. Approximate municipality centers live in a
+separate generated companion, `resources/centers.php`, with its own
+`schema_version`:
 
 ```php
 'municipalities' => [
@@ -296,15 +308,20 @@ companion, `resources/centers.php`, with its own `schema_version`:
 ```
 
 It is optional and **local to the snapshot**: centers are read from the
-`centers.php` sitting next to the loaded `data.php`, never from the packaged
-fallback. A snapshot copied elsewhere without its sibling `centers.php` therefore
-yields `null` coordinates, even with packaged references enabled — while the
-package ships centers for every municipality. The address count is internal — it
-lets the province and region centers be recomposed as the barycenter of the
-underlying addresses at load time. `data.php` must never contain computed data.
+`centers.php` sitting next to the loaded `municipalities.php` (or legacy
+combined snapshot), never from the packaged fallback. A snapshot copied
+elsewhere without its sibling `centers.php` therefore yields `null` coordinates,
+even with packaged references enabled — while the package ships centers for
+every municipality. The address count is internal — it lets the province and
+region centers be recomposed as the barycenter of the underlying addresses at
+load time. The municipality snapshot must never contain computed data.
 
 ### Partial / custom snapshots
 
+`Belgium::load()` lazily loads the packaged segmented snapshot. A path to a
+segmented snapshot (`municipalities.php`, with the sibling `postal_places.php`
+read on demand) is also loaded lazily; a path to a legacy combined snapshot
+(for example `data.php`) is still accepted and loaded eagerly.
 `Belgium::load($path, usePackagedReferences: false)` loads a snapshot without
 falling back to the packaged `aliases.php` / `former.php` / `places.php` / `provinces.php` / `regions.php`.
 Companion files placed next to the snapshot are still loaded. This keeps
@@ -315,9 +332,9 @@ only ever read next to the snapshot, so it never leaks across snapshots.
 
 ## Updating the bundled data
 
-Source checkouts can regenerate `resources/data.php` and the
-`resources/centers.php` companion directly from the three weekly BOSA CSV
-archives:
+Source checkouts can regenerate `resources/municipalities.php`,
+`resources/postal_places.php` and the `resources/centers.php` companion directly
+from the three weekly BOSA CSV archives:
 
 ```bash
 composer data:update
@@ -331,7 +348,7 @@ updater downloads:
 - `openaddress-bebru.zip`
 - `openaddress-bewal.zip`
 
-It scans only current address rows from `openaddress-be*.csv` to derive the compact municipality/postal-place relation, and separately aggregates the `EPSG:4326` address points into the approximate municipality centers written to `resources/centers.php` (out-of-range points are ignored). It discards street and house-number data. Large BeST source
+It scans only current address rows from `openaddress-be*.csv` to derive the compact municipality relation written to `resources/municipalities.php` and the postal-place relation written to `resources/postal_places.php`, and separately aggregates the `EPSG:4326` address points into the approximate municipality centers written to `resources/centers.php` (out-of-range points are ignored). It discards street and house-number data. Large BeST source
 files never become part of the Composer package.
 
 `ext-zip` is needed only for this maintainer command, not at runtime.

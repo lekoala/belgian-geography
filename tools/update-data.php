@@ -18,8 +18,12 @@ $sources = [
     'BE-WAL' => 'https://opendata.bosa.be/download/best/openaddress-bewal.zip',
 ];
 
-$options = getopt('', ['output::', 'output-centers::', 'source-dir::']);
-$output = $options['output'] ?? dirname(__DIR__) . '/resources/data.php';
+$options = getopt('', ['output::', 'output-postal::', 'output-centers::', 'source-dir::']);
+$output = $options['output'] ?? dirname(__DIR__) . '/resources/municipalities.php';
+$postalOutput = $options['output-postal'] ?? null;
+if ($postalOutput === null) {
+    $postalOutput = dirname($output) . '/postal_places.php';
+}
 $centersOutput = $options['output-centers'] ?? null;
 if ($centersOutput === null) {
     $centersOutput = dirname($output) . '/centers.php';
@@ -98,19 +102,32 @@ try {
         ];
     }
 
-    // Build both snapshots before touching disk, then replace them as one unit.
+    // Build all segments before touching disk, then stage and replace them as
+    // one unit. The shared snapshot_id lets the loader reject mixed generations.
     $data = $generator->build($metadata);
     $centers = $generator->buildCenters($metadata);
+    $snapshotId = hash('sha256', json_encode([
+        'municipalities' => $data['municipalities'],
+        'postal_places' => $data['postal_places'],
+        'centers' => $centers['municipalities'],
+    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+    $data['meta']['snapshot_id'] = $snapshotId;
+    $centers['meta']['snapshot_id'] = $snapshotId;
     SnapshotWriter::write([
-        $output => Exporter::export($data),
+        $output => Exporter::exportMunicipalities($data),
+        $postalOutput => Exporter::exportPostalPlaces($data),
         $centersOutput => Exporter::exportCenters($centers),
     ]);
 
     fwrite(STDOUT, sprintf("Generated at %s (files stay deterministic).\n", gmdate(DATE_ATOM)));
     fwrite(STDOUT, sprintf(
-        "Wrote %s (%d municipalities, %d postal codes).\n",
+        "Wrote %s (%d municipalities).\n",
         $output,
         count($data['municipalities']),
+    ));
+    fwrite(STDOUT, sprintf(
+        "Wrote %s (%d postal codes).\n",
+        $postalOutput,
         count($data['postal_places']),
     ));
     fwrite(STDOUT, sprintf(

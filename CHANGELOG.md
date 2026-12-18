@@ -9,6 +9,20 @@ listed under **Changed** or **Removed**.
 
 ## [Unreleased]
 
+### Changed
+
+- The generated snapshot is split into `resources/municipalities.php` and
+  `resources/postal_places.php`. `Belgium::load()` loads it lazily: municipality
+  lookups only read the municipality segment, while postal places are read on
+  the first postal lookup. The legacy combined snapshot format (`data.php`)
+  remains supported for custom snapshots and `new Belgium($data)`.
+- `tools/update-data.php` stages the segmented snapshot files and centers before
+  renaming them into place, reports rollback failures, and stamps every
+  generated segment with a shared `meta.snapshot_id`. The loader rejects
+  postal places or centers belonging to another snapshot. `--output` now
+  defaults to `resources/municipalities.php` and `--output-postal` defaults to
+  the sibling `postal_places.php`.
+
 ### Data
 
 - BeST snapshot and municipality centers refreshed (2026-12-18).

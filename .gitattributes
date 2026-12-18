@@ -20,11 +20,13 @@
 *.ods binary
 *.zip binary
 
-# Large generated runtime snapshot: keep it in the package, hide it from diffs.
+# Generated runtime snapshot: keep it in the package, hide it from diffs.
 # (Aligned with baresheet conventions + linguist flag specific to this repo.)
-/resources/data.php linguist-generated=true
+/resources/municipalities.php linguist-generated=true
+/resources/postal_places.php linguist-generated=true
+/resources/centers.php linguist-generated=true
 
-# Keep the Composer dist focused on runtime: src/ + resources/data.php + docs.
+# Keep the Composer dist focused on runtime: src/ + generated resources + docs.
 # (Aligned with baresheet export-ignore conventions, extended with /tools for the updater.)
 /tests export-ignore
 /tools export-ignore

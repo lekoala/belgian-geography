@@ -40,6 +40,45 @@ final class SnapshotWriterTest extends TestCase
         $this->assertSame('centers', file_get_contents($second));
     }
 
+    public function test_it_replaces_existing_files(): void
+    {
+        $directory = $this->makeDirectory();
+        $first = $directory . '/municipalities.php';
+        $second = $directory . '/postal_places.php';
+        file_put_contents($first, 'old municipalities');
+        file_put_contents($second, 'old postal');
+
+        SnapshotWriter::write([$first => 'new municipalities', $second => 'new postal']);
+
+        $this->assertSame('new municipalities', file_get_contents($first));
+        $this->assertSame('new postal', file_get_contents($second));
+    }
+
+    public function test_it_restores_replaced_files_when_a_later_rename_fails(): void
+    {
+        $directory = $this->makeDirectory();
+        $first = $directory . '/municipalities.php';
+        file_put_contents($first, 'original');
+        $second = $directory . '/postal_places.php';
+        $this->assertTrue(mkdir($second));
+
+        $thrown = null;
+        try {
+            SnapshotWriter::write([$first => 'replacement', $second => 'postal']);
+        } catch (RuntimeException $exception) {
+            $thrown = $exception;
+        }
+
+        $this->assertInstanceOf(RuntimeException::class, $thrown);
+        $this->assertSame('original', file_get_contents($first));
+        $this->assertDirectoryExists($second);
+        $scanned = scandir($directory);
+        $this->assertIsArray($scanned);
+        $entries = array_values(array_diff($scanned, ['.', '..']));
+        sort($entries);
+        $this->assertSame(['municipalities.php', 'postal_places.php'], $entries);
+    }
+
     public function test_it_restores_an_existing_file_when_a_later_write_fails(): void
     {
         $directory = $this->makeDirectory();

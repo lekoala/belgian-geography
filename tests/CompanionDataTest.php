@@ -89,6 +89,24 @@ final class CompanionDataTest extends TestCase
         Belgium::load($file, false);
     }
 
+    public function test_centers_from_another_snapshot_are_rejected(): void
+    {
+        $file = $this->writePartialSnapshot();
+        file_put_contents(
+            dirname($file) . '/centers.php',
+            '<?php return '
+            . var_export([
+                'schema_version' => ReferenceData::CENTERS_SCHEMA_VERSION,
+                'meta' => ['snapshot_id' => 'other-snapshot'],
+                'municipalities' => ['11002' => [51.2194, 4.4025, 7]],
+            ], true)
+            . ';',
+        );
+
+        $this->expectException(DataNotGenerated::class);
+        Belgium::load($file, false);
+    }
+
     /** @param array<string, array{0:float,1:float,2:int}> $municipalities */
     private function writeCenters(array $municipalities): void
     {
@@ -107,8 +125,12 @@ final class CompanionDataTest extends TestCase
     {
         $this->directory = sys_get_temp_dir() . '/belgian-geography-' . bin2hex(random_bytes(4));
         self::assertTrue(mkdir($this->directory));
-        $file = $this->directory . '/data.php';
-        self::assertTrue(copy(dirname(__DIR__) . '/resources/data.php', $file));
+        $file = $this->directory . '/municipalities.php';
+        self::assertTrue(copy(dirname(__DIR__) . '/resources/municipalities.php', $file));
+        self::assertTrue(copy(
+            dirname(__DIR__) . '/resources/postal_places.php',
+            $this->directory . '/postal_places.php',
+        ));
 
         return $file;
     }

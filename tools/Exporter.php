@@ -19,10 +19,31 @@ final class Exporter
     /** @param array<string, mixed> $data */
     public static function export(array $data): string
     {
+        return self::exportSections($data, ['municipalities', 'postal_places']);
+    }
+
+    /** @param array<string, mixed> $data */
+    public static function exportMunicipalities(array $data): string
+    {
+        return self::exportSections($data, ['municipalities']);
+    }
+
+    /** @param array<string, mixed> $data */
+    public static function exportPostalPlaces(array $data): string
+    {
+        return self::exportSections($data, ['postal_places']);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @param list<string> $sections
+     */
+    private static function exportSections(array $data, array $sections): string
+    {
         $out = "<?php\n\ndeclare(strict_types=1);\n\nreturn [\n";
         $out .= "'schema_version' => " . self::scalar($data['schema_version'] ?? DataLoader::SCHEMA_VERSION) . ",\n";
         $out .= "'meta' => " . self::block($data['meta'] ?? [], 1) . ",\n";
-        foreach (['municipalities', 'postal_places'] as $section) {
+        foreach ($sections as $section) {
             $out .= "'{$section}' => [\n";
             foreach ($data[$section] ?? [] as $key => $row) {
                 $out .= '  ' . self::scalar($key) . ' => ' . self::inline($row) . ",\n";

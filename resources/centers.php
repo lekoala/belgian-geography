@@ -21,6 +21,7 @@ return [
       'sha256' => '2aff7e9ce6232c2a7a3ce2222cd391bef30951863d364f514495a1bb36faa4f1',
     ],
   ],
+  'snapshot_id' => '59290d7ece5da67513329b889f29172f606e2b5da4e68b5d6068e9e8908c061b',
 ],
 'municipalities' => [
   11001 => [51.13071, 4.38327, 7985],

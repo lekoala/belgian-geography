@@ -24,11 +24,12 @@ assertion-style = { style = "this" }
 strict-assertions = { enabled = false }
 single-class-per-file = { enabled = false }
 excessive-parameter-list = { enabled = false }
-# Belgium centralizes the whole lookup model (indexes + generated-data validation):
-# threshold raised so the linter does not force an artificial split.
-cyclomatic-complexity = { threshold = 57 }
+# Belgium centralizes the whole lookup model (indexes + lazy segmented data loading):
+# thresholds raised so the linter does not force an artificial split.
+cyclomatic-complexity = { threshold = 70 }
 kan-defect = { threshold = 5 }
-too-many-methods = { threshold = 31 }
+too-many-methods = { threshold = 38 }
+too-many-properties = { threshold = 14 }
 halstead = { effort-threshold = 7000, difficulty-threshold = 20 }
 
 [analyzer]
