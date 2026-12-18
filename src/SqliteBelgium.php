@@ -40,11 +40,12 @@ final class SqliteBelgium
         }
 
         try {
-            $pdo = new PDO('sqlite:' . $file, null, null, [
+            $options = [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY,
-            ]);
+            ];
+            $options += self::sqliteOpenFlags();
+            $pdo = new PDO('sqlite:' . $file, null, null, $options);
             $pdo->exec('PRAGMA query_only = ON');
             $row = self::fetchSnapshotRow($pdo);
         } catch (PDOException $exception) {
@@ -329,6 +330,29 @@ final class SqliteBelgium
              ORDER BY p.postal_code', [$region]);
 
         return $this->postalCodesForValues($rows);
+    }
+
+    /**
+     * Driver-specific PDO constants moved to Pdo\Sqlite in PHP 8.4 and the
+     * PDO::SQLITE_* aliases are deprecated in PHP 8.5. Use the version-
+     * appropriate names through constant() so PHP 8.3 remains supported.
+     *
+     * @return array<int, int>
+     */
+    private static function sqliteOpenFlags(): array
+    {
+        $attributeName = PHP_VERSION_ID >= 80_400 ? 'Pdo\\Sqlite::ATTR_OPEN_FLAGS' : 'PDO::SQLITE_ATTR_OPEN_FLAGS';
+        $readonlyName = PHP_VERSION_ID >= 80_400 ? 'Pdo\\Sqlite::OPEN_READONLY' : 'PDO::SQLITE_OPEN_READONLY';
+        if (!defined($attributeName) || !defined($readonlyName)) {
+            return [];
+        }
+        $attribute = constant($attributeName);
+        $readonly = constant($readonlyName);
+        if (!is_int($attribute) || !is_int($readonly)) {
+            return [];
+        }
+
+        return [$attribute => $readonly];
     }
 
     /** @return array<string, mixed>|null */

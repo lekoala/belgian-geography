@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 While the version is 0.x, a minor release may contain breaking changes; they are
 listed under **Changed** or **Removed**.
 
+## [0.4.1] - 2026-12-18
+
+### Fixed
+
+- `SqliteBelgium` uses the `Pdo\Sqlite` constants on PHP 8.4+ and the
+  `PDO::SQLITE_*` constants only on PHP 8.3, avoiding the PHP 8.5 deprecations.
+  CI now tests PHP 8.6 and fails on PHP warnings and deprecations.
+
 ## [0.4.0] - 2026-12-18
 
 ### Added
