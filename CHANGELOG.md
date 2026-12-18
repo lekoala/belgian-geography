@@ -19,6 +19,12 @@ listed under **Changed** or **Removed**.
   segments (new `--output-sqlite` option, defaulting to
   `belgian-geography.sqlite` next to `municipalities.php`).
 
+### Fixed
+
+- The lazy `Belgium::load()` backend finalizes only the index it just built
+  instead of finalizing both indexes twice when municipalities and postal
+  places are loaded separately.
+
 ## [0.3.1] - 2026-12-18
 
 ### Changed

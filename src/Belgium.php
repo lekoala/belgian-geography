@@ -66,7 +66,8 @@ final class Belgium
         $this->indexProvinces($data['provinces'] ?? []);
         $this->indexRegions($data['regions'] ?? []);
         $this->indexPostalPlaces($data['postal_places'] ?? []);
-        $this->finalizeIndexes();
+        $this->finalizeMunicipalityNameIndex();
+        $this->finalizeMunicipalityPostalIndex();
     }
 
     /**
@@ -377,7 +378,7 @@ final class Belgium
         $this->indexAliases($data['aliases']);
         $this->indexProvinces($data['provinces']);
         $this->indexRegions($data['regions']);
-        $this->finalizeIndexes();
+        $this->finalizeMunicipalityNameIndex();
         $this->municipalitiesLoaded = true;
     }
 
@@ -405,7 +406,7 @@ final class Belgium
         $this->placeNameIndex = [];
         $this->municipalityPostalIndex = [];
         $this->indexPostalPlaces($postalPlaces);
-        $this->finalizeIndexes();
+        $this->finalizeMunicipalityPostalIndex();
         $this->postalPlacesLoaded = true;
     }
 
@@ -547,13 +548,16 @@ final class Belgium
         }
     }
 
-    private function finalizeIndexes(): void
+    private function finalizeMunicipalityNameIndex(): void
     {
         foreach ($this->municipalityNameIndex as &$nisCodes) {
             $nisCodes = array_values(array_unique($nisCodes));
         }
         unset($nisCodes);
+    }
 
+    private function finalizeMunicipalityPostalIndex(): void
+    {
         foreach ($this->municipalityPostalIndex as &$codes) {
             $codes = array_values(array_unique($codes));
             sort($codes, SORT_STRING);
