@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 While the version is 0.x, a minor release may contain breaking changes; they are
 listed under **Changed** or **Removed**.
 
-## [Unreleased]
+## [0.4.0] - 2026-12-18
 
 ### Added
 
